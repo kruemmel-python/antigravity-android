@@ -74,6 +74,23 @@ No PRoot, chroot, or virtualization overhead. Antigravity runs **bare-metal insi
 
 ---
 
+### Bundled Android Plugins
+
+#### KR Compile IDE
+
+The bundled [`plugins/kr-compile`](plugins/kr-compile) plugin adds the `/kr`
+workflow for creating and validating KR Unified Language projects on Android.
+
+> [!IMPORTANT]
+> **KR Compiler IDE for Android is required** to open and build KR projects.
+> Download it from the [KR Compiler IDE release page](https://github.com/kruemmel-python/KR-Compiler-Windows-x64-v4.3.1/releases/tag/v4.3.2) before installing the plugin.
+
+Install the plugin from the local `plugins/kr-compile` directory through
+**Customizations → Plugins**, then restart Antigravity. Use `/kr MyProject` to
+create a shared project under `/storage/emulated/0/Documents/KRProjects`.
+
+---
+
 ### Building & Testing
 
 ```bash
@@ -104,6 +121,8 @@ antigravity/
 ├── app/                # Android host app (native splash, WebView, system bridges)
 ├── web/                # Local web frontend, desktop mode toggle, themes
 ├── env/                # Bionic userspace, Termux overlay, pkg manager, liblse_compat
+├── plugins/            # Bundled Antigravity plugins
+│   └── kr-compile/     # /kr workflow for KR Compiler IDE on Android
 ├── docs/assets/        # Screenshots, banners, and diagrams
 ├── build.sh            # Root APK build script
 └── test_all_modules.sh # Test suite for all 6 modules

@@ -1,4 +1,12 @@
-# Antigravity for Android v2.4.1
+# Antigravity for Android v2.5.0
+
+## Desktop parity update (v2.5.0)
+
+* Updated the embedded ARM64 language server to the official Antigravity 2.41.1 core.
+* The Android WebView now loads the UI bundled by the active core using its short-lived authenticated bootstrap token. This keeps features such as current conversations, workflows, MCP Apps, plugins, browser functions, remote agents, and model support on the same protocol version as desktop.
+* Retained Android-specific glibc, seccomp, resolver, PTY, and ARMv8.0 LSE compatibility handling. The new Go 1.28 runtime layout is explicitly validated before its no-longer-needed legacy pre-init patch is skipped.
+
+---
 
 ## Спецификация пакетов релиза
 

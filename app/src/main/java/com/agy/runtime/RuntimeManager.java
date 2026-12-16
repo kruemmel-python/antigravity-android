@@ -10,8 +10,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Unpacks the bundled native runtime (assets/runtime) and web UI (assets/web)
- * into getFilesDir(), verifies the runtime manifest hashes (fail-closed), and
+ * Unpacks the bundled native runtime (assets/runtime) into getFilesDir(),
+ * verifies the runtime manifest hashes (fail-closed), and
  * describes how to launch the patched core through the glibc loader.
  *
  * targetSdk 28 is required so the loader/core can be exec'd from the data dir.
@@ -79,7 +79,7 @@ public final class RuntimeManager {
     }
 
     /**
-     * Phase 1: extract {@code assets/runtime} (the core + glibc) and the web UI,
+     * Phase 1: extract {@code assets/runtime} (the core + glibc),
      * verify the runtime manifest sha256 (fail-closed), and prepare DNS/onboarding.
      * Idempotent: a runtime whose marker is present and whose manifest still
      * verifies is reused.
@@ -135,8 +135,8 @@ public final class RuntimeManager {
         // Stable across builds: HOME/.gemini/<APP_DATA_DIR_NAME>.
         cmd.add("--app_data_dir");
         cmd.add(RuntimePaths.APP_DATA_DIR_NAME);
-        cmd.add("--web_bundle_path");
-        cmd.add(getWebDir().getAbsolutePath());
+        // The current core serves its matching UI bundle itself. Passing the
+        // historical APK bundle here would force an incompatible old client.
         cmd.add("--enable_sidecars");
 
         return cmd.toArray(new String[0]);

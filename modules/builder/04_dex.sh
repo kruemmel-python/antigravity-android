@@ -10,11 +10,14 @@ MIN_API="${5:-24}"
 
 BUILD_DIR="${BUILD_DIR:-$(dirname "$OBJ_DIR")}"
 CLASS_LIST="$BUILD_DIR/class_files.txt"
+PROJECT_SOURCE_ROOT="${PROJECT_ROOT:-$(cd "$OBJ_DIR/../.." && pwd)}"
 
 echo "[*] [04_dex] Running D8 dexer..."
 mkdir -p "$DEX_DIR" "$BUILD_DIR"
 
-find "$OBJ_DIR" -name '*.class' > "$CLASS_LIST"
+# Keep the argfile independent of a Linux/WSL mount prefix so D8 can also be
+# hosted by a Windows JDK. The build directory remains the working directory.
+find "$OBJ_DIR" -name '*.class' | sed "s|^$PROJECT_SOURCE_ROOT/||" > "$CLASS_LIST"
 [ -s "$CLASS_LIST" ] || { echo "Error: no class files found under $OBJ_DIR" >&2; exit 1; }
 
 # D8 CLI does not accept raw directories directly (throws 'Unsupported source file type').

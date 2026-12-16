@@ -45,6 +45,12 @@ modules/patches/
 | **resolv** | `resolv_redirect` | Строка `/etc/resolv.conf` (16 байт) | Замена на `etc//resolv.conf` без изменения длины |
 | **failfast** | `crash_suppressor` | ARMv8.0-A CPU feature check (`0x7701180`) & preinit atomic (`0x7765c60`) | Branch `b +0x64` в обход проверки LSE/CRC/AES и замена `ldaddal` на `ldr`/`str` для полной совместимости с процессорами ARMv8.0-A (Snapdragon 660 и др., без аппаратного LSE) |
 
+Для Core 2.41.1 (Go `1.28-20261207-RC00`) допустимы только проверенные
+варианты сигнатур: один или два вызова `rt_sigaction`/пути resolver и уже
+существующий fallback `fchmodat`. Отсутствующие legacy-последовательности
+CPU допустимы исключительно при наличии точного маркера Go 1.28; для
+неизвестного бинарника пайплайн остаётся fail-closed.
+
 ---
 
 ## 3. Оптимизации движков анализа (Заход 1)

@@ -1,6 +1,6 @@
 # Архитектура Android-слоя Antigravity (`app/`)
 
-Модуль `app/` представляет собой нативный Android-хост (Native Host Shell) для среды **Antigravity v2.4+ (Android ARM64, Bionic + Glibc userspace, targetSdk 28 / minSdk 24)**. 
+Модуль `app/` представляет собой нативный Android-хост (Native Host Shell) для среды **Antigravity v2.5+ (Android ARM64, Bionic + Glibc userspace, targetSdk 28 / minSdk 24)**.
 
 Хост отвечает за запуск и супервизию Go-ядра `language_server`, предоставление защищенного UI-контейнера на базе Chromium WebView, локальный HTTP-шлюз системных функций (System Gateway Server) и интеграцию с платформой Android (уведомления, энергосбережение, буфер обмена, хранилище, Shizuku/rish).
 
@@ -14,10 +14,9 @@ graph TD
         LDA["LauncherDarkActivity / LauncherLightActivity"] --> MA["MainActivity"]
         MA --> SC["SplashController (NativeSplashDotsView / Lazy WebView)"]
         MA --> WVH["WebViewHost (Chromium WebView)"]
-        WVH --> AWVC["AgyWebViewClient (OAuth & Asset Interceptor)"]
+        WVH --> AWVC["AgyWebViewClient (OAuth & Core UI)"]
         WVH --> AWCC["AgyWebChromeClient (Console, Files, Popups)"]
-        WVH --> LAS["LocalAssetServer (Внутрипроцессная раздача files/web/)"]
-        WVH --> AHI["AppHtmlInjector (Инжекция __APP_CONFIG__ и токенов)"]
+        WVH --> CUB["Core UI bootstrap (POST /auth/mint)"]
     end
 
     subgraph Bridge_Layer ["Bridge & Security"]
@@ -97,14 +96,10 @@ graph TD
 - **Двухфазная схема запуска (Splash & Ready Flow)**:
   1. `MainActivity` стартует с нативным Canvas-экраном (`NativeSplashDotsView`), не инициализируя тяжелый Chromium WebView для анимации трех точек (экономия ~40 МБ RAM).
   2. Параллельно `CoreServerService` распаковывает ядро и ожидает готовности локального HTTPS порта (зонд `CoreReadyProbe`).
-  3. После ответа порта `WebViewHost.loadApp()` инжектирует HTML и конфигурацию.
-  4. Скрытие сплэша происходит только по сигналу первого рендера из JavaScript (`window.Android.onUiReady()`), исключая мерцание белого экрана.
+  3. После ответа порта `WebViewHost.loadApp()` запрашивает у core одноразовый bootstrap-token через `POST /auth/mint` с CSRF-заголовком.
+  4. WebView открывает UI, который поставляется вместе с той же версией core, через `https://127.0.0.1:<port>/#t=<token>`. Это исключает рассинхронизацию между статическим APK-бандлом и desktop-протоколом.
 - **`LocalAssetServer`**:
-  - Перехватывает вызовы `shouldInterceptRequest` в `AgyWebViewClient` для Same-Origin адреса `https://127.0.0.1:<port>/*`.
-  - Статические файлы (`files/web/*`) отдаются напрямую из локального кэша приложения в памяти, не нагружая Go-сервер ядра. RPC и веб-сокеты (`/exa.*`, `/jetski.*`, streaming) прозрачно пропускаются к ядру.
-- **`AppHtmlInjector`**:
-  - Внедряет в `<head>` веб-бандла строгую директиву Content-Security-Policy (CSP).
-  - Инициализирует глобальные объекты `window.__APP_CONFIG__`, `window.__AG_ENDPOINTS__`, `window.__AG_CSRF__` и одноразовый криптографический токен `blobBridgeToken`.
+  - В v2.5 намеренно не подменяет запросы к loopback origin: все UI-ресурсы, RPC и streaming поставляет текущий `language_server`.
 - **Файловый пикер и загрузки (`FileDownloader`)**:
   - Обрабатывает загрузки обычных файлов и Base64 Blobs (`saveBlob`).
   - Поддерживает выбор файлов и папок через Storage Access Framework (SAF) и сохранение персистентных разрешений (`takePersistableUriPermission`).

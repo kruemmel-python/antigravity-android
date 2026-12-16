@@ -9,6 +9,13 @@ REPLACEMENT_CPU = bytes.fromhex("190000141f2003d51f2003d51f2003d51f2003d51f2003d
 TARGET_ATOMIC = bytes.fromhex("88f500f008a13591290080520801e9f8480000b4c0035fd61f2003d5")
 REPLACEMENT_ATOMIC = bytes.fromhex("88f500f008a13591090140f92a008052490000b4c0035fd60a0100f9")
 
+# The 2.41.1 ARM64 core was rebuilt with Go 1.28 RC00. Its runtime no longer
+# contains the two pre-init sequences above; it keeps the normal feature
+# probing while liblse_compat handles an unsupported LSE instruction through
+# the SIGILL patch. Recognize precisely that reviewed upstream build instead
+# of silently accepting a missing pattern from an unknown binary.
+GO_128_RC00_MARKER = b"go1.28-20261207-RC00"
+
 def find_all(data: Union[bytes, bytearray, memoryview], pattern: bytes) -> List[int]:
     matches = []
     pos = 0
@@ -38,6 +45,9 @@ def apply(data: bytearray, verify: bool = False, dry_run: bool = False, allow_mi
     atomic_total = len(raw_atomic) + len(repl_atomic)
 
     if (cpu_total == 0 or atomic_total == 0):
+        if GO_128_RC00_MARKER in data:
+            info["status"] = "not_required_go1.28_rc00"
+            return True, info
         if allow_missing:
             info["status"] = "skipped_missing"
             return True, info

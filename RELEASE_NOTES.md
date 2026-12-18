@@ -1,66 +1,50 @@
-# Antigravity for Android v2.4.1
+# Antigravity for Android v2.5.0
 
-## Спецификация пакетов релиза
+## Desktop parity update
 
-| Файл пакета | Идентификатор приложения | Порт рантайма | Описание |
+* Updated the embedded ARM64 language server to the official Antigravity 2.41.1 core.
+* The Android WebView loads the UI bundled by the active core through its short-lived authenticated bootstrap token. Conversations, workflows, MCP Apps, plugins, browser features, remote agents, and model support therefore use the same protocol version as desktop.
+* Android-specific glibc, seccomp, resolver, PTY, and ARMv8.0 LSE compatibility support is retained. The new Go 1.28 runtime layout is validated and its obsolete legacy pre-initialization patch is skipped.
+
+---
+
+## Release assets
+
+| File | Application ID | Runtime port | Description |
 | :--- | :--- | :--- | :--- |
-| **`antigravity.apk`** | `com.agy` | 45157 | Стандартная редакция с оригинальными проверками Google (чистая версия без модификаций кода аутентификации). |
-| **`antigravity-region-bypass.apk`** | `com.agy` | 45157 | Редакция с обходом проверки учетных записей (позволяет авторизоваться под аккаунтами, блокируемыми со стороны Google; требует наличия сетевого туннеля/VPN). |
-| **`SHA256SUMS.txt`** | — | — | Криптографические контрольные суммы бинарных файлов. |
+| **`antigravity.apk`** | `com.agy` | 45157 | Standard edition with the original Google account eligibility checks. |
+| **`antigravity-region-bypass.apk`** | `com.agy` | 45157 | Edition with the account eligibility bypass enabled; a network tunnel or VPN may be required. |
+| **`SHA256SUMS.txt`** | — | — | SHA-256 checksums for the release binaries. |
 
 ---
 
-## Изменения и исправления (v2.4.1)
+## Changes and fixes in v2.4.1
 
-### 1. Поддержка встроенного веб-терминала и спавнера PTY (PR #19)
-* **Низкоуровневый бинарный патч PTY-шеллы:** Устранено аварийное завершение терминала из-за отсутствия `/bin/bash` на Android. Реализован модульный бинарный патч с сохранением длины строки (`/bin/bash` ➔ `/bin///sh`, ровно 9 байт), безопасно перенаправляющий запросы спавнера ядра в системный шелл Android без сдвига смещений ELF-секций.
-* **Приоритетная иерархия `$SHELL` в супервизоре процесса (`CoreEnvironment`):** Вместо жестко заданного `runtime/bin/bash` выстроена отказоустойчивая цепочка разрешения шелла:
-  1. `$PREFIX/bin/bash` (полноценный bash окружения пользователя со всей поддержкой `.bashrc`, автодополнения и истории);
-  2. `runtime/bin/bash` (встроенный bridge-рантайм);
-  3. `/system/bin/sh` (гарантированный системный шелл Android).
-* **Эмуляция терминала и база `terminfo`:** В окружение процесса добавлен экспорт `TERM=xterm-256color` и автоматическое подключение каталога `TERMINFO` из `$PREFIX/share/terminfo`, что предотвращает артефакты и искажения цветов и управляющих последовательностей ANSI в интерактивных консольных программах (`nano`, `htop`, mc).
+### Built-in web terminal and PTY spawner support (PR #19)
 
-### 2. Повышение стабильности локальной сборки пакетов (AAPT)
-* В этапы сборки ресурсов `modules/builder/02_r_java.sh` и `modules/builder/06_package.sh` добавлен экспорт `export ANDROID_DATA="${ANDROID_DATA:-/data}"`. Это устраняет сбои компилятора `aapt` с кодом `SIGABRT (134)` при сборке APK непосредственно внутри ARM64 Android userspace.
+* Added a length-preserving PTY shell binary patch that redirects `/bin/bash` to `/bin///sh`, avoiding terminal failures on Android devices where `/bin/bash` is absent without changing ELF offsets.
+* Added a resilient shell resolution order in `CoreEnvironment`: `$PREFIX/bin/bash`, `runtime/bin/bash`, and finally `/system/bin/sh`.
+* Configured `TERM=xterm-256color` and `TERMINFO` from `$PREFIX/share/terminfo` so interactive terminal applications render correctly.
 
----
+### Local package-build reliability
 
-## Ранее реализованные ключевые возможности (v2.4.0)
-
-### 1. Безопасность и изоляция данных (Issue #6)
-* Из релизных сборок полностью удален атрибут `android:debuggable="true"`.
-* Устранена уязвимость, позволявшая локальному пользователю или стороннему приложению через `run-as com.agy` считывать OAuth-токены сессий и внутренние файлы конфигурации.
-* Флаг отладки изолирован исключительно в dev-сборке (`com.agy.dev`).
-
-### 2. Системный диалог выбора файлов (Issue #8)
-* Устаревший ограниченный интерфейс Storage Access Framework (SAF) заменен на нативный системный Intent-селектор Android.
-* Обеспечен прямой доступ к файлам, изображениям, видео и архивам из Галереи, Google Фото и любых сторонних файловых менеджеров.
-* Реализовано автоматическое сохранение постоянных разрешений на чтение (`Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION`).
-
-### 3. Совместимость с процессорами архитектуры ARMv8.0-A
-* Добавлена библиотека динамической эмуляции атомарных инструкций `liblse_compat.so` и низкоуровневый перехватчик `sigill_handler`.
-* Устранены аварийные завершения с кодом `SIGILL: illegal instruction` на устройствах с чипсетами Qualcomm Snapdragon 680/685 (Cortex-A53 / Redmi Note 12).
-
-### 4. Оптимизация авторизации OAuth
-* Полностью устранен дисковый опрос (polling с интервалом 80 мс) и создание промежуточных файлов при входе в учетную запись.
-* Захват URL авторизации переведен на прямой перехват стандартного потока вывода ядра (stdout) с мгновенной отправкой Intent в системный браузер.
-
-### 5. Аппаратный интерфейс фонарика
-* Добавлена консольная утилита управления вспышкой камеры: `torch on` / `torch off`.
-
-### 6. Фоновый планировщик задач (`agy-daemon`)
-* Реализован системный микро-демон (<10 МБ RAM, 0% CPU в режиме ожидания) для выполнения отложенных и периодических задач по расписанию (cron, интервалы).
-* Добавлена поддержка отслеживания изменений файлов и отправка нативных уведомлений в панель Android через `agy-notify`.
-
-### 7. Диагностика запуска ядра
-* В интерфейс ошибки инициализации сервера добавлены действия «Copy Logs» и «Save Logs» для быстрого экспорта журнала сбоя в буфер обмена или файл.
-
-### 8. Модульная структура конвейера сборки
-* Исходный код разнесен по изолированным модулям: `modules/patches`, `modules/runner`, `modules/builder`.
-* Внедрена аргументная передача параметров компиляторам `@java_sources.txt` и `@class_files.txt`, исключающая ошибку переполнения буфера командной строки ядра Linux (`ARG_MAX` / `E2BIG`).
+* Exported `ANDROID_DATA="${ANDROID_DATA:-/data}"` in `modules/builder/02_r_java.sh` and `modules/builder/06_package.sh`, preventing `aapt` `SIGABRT (134)` failures during ARM64 Android userspace builds.
 
 ---
 
-## Обновление и совместимость
+## Key features introduced in v2.4.0
 
-Все сборки подписаны постоянным ключом проекта. Обновление устанавливается поверх предыдущих версий 2.x без удаления приложения. Пользовательские проекты в каталоге `Documents`, рабочее окружение и сессии полностью сохраняются.
+* Production builds no longer set `android:debuggable="true"`; debug flags are isolated to the `com.agy.dev` development build.
+* The Storage Access Framework-only picker was replaced with the native Android chooser, including persistent read permissions for selected content.
+* Added `liblse_compat.so` and `sigill_handler` to support ARMv8.0-A devices that lack LSE atomics, such as Snapdragon 680/685 devices.
+* Replaced OAuth disk polling with direct core stdout capture and native browser intents.
+* Added the `torch on` and `torch off` camera-flashlight commands.
+* Added the low-footprint `agy-daemon` scheduler with delayed, periodic, file-watch, and notification tasks.
+* Added **Copy Logs** and **Save Logs** actions to the core startup-failure screen.
+* Split the build pipeline into `modules/patches`, `modules/runner`, and `modules/builder`; compiler input is supplied through argument files to avoid `ARG_MAX` / `E2BIG` failures.
+
+---
+
+## Upgrade compatibility
+
+All builds use the project's stable signing key. They can be installed over previous 2.x versions without deleting user projects in `Documents`, the runtime environment, or active sessions.

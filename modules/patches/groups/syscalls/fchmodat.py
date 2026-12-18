@@ -23,7 +23,10 @@ def patch_in_body(body: bytes) -> Tuple[str, int, int, int]:
     c_old = body.count(old_enc)
     c_new = body.count(new_enc)
 
-    if c_old == 1 and c_new == 0:
+    # Recent upstream cores retain an existing fchmodat fallback alongside the
+    # fchmodat2 syscall site.  The fallback is already Android-safe; patch the
+    # one fchmodat2 instruction and allow one or more existing fchmodat uses.
+    if c_old == 1:
         return "patch", body.find(old_enc), c_old, c_new
     if c_old == 0 and c_new >= 1:
         return "already", body.find(new_enc), c_old, c_new

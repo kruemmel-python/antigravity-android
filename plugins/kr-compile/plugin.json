@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "kr-compile",
+  "displayName": "KR Compile IDE",
+  "version": "1.2.0",
+  "description": "Start, validate and prepare KR Unified Language projects on Android through the /kr action and KR Compiler IDE.",
+  "author": "Antigravity Pair Programmer",
+  "repository": "https://github.com/kruemmel-python/antigravity-android.git",
+  "keywords": ["android", "kr", "compiler", "ide"],
+  "suggestedPrompts": [
+    "/kr MeinProjekt",
+    "Validate this KR project, open it in KR Compiler IDE, and inspect the build result",
+    "Explain the Android C-ABI boundary for this KR multi-language project"
+  ]
+}
